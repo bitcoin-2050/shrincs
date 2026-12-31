@@ -1,0 +1,6 @@
+.git
+build*
+fuzz/artifacts
+fuzz/corpus
+reproduce-results
+**/__pycache__

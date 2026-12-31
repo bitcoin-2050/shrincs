@@ -1,0 +1,5 @@
+/build*/
+/fuzz/corpus/
+/fuzz/artifacts/
+__pycache__/
+/reproduce-results/

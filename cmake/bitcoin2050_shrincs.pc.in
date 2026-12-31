@@ -1,0 +1,10 @@
+prefix=@pkg_config_prefix@
+libdir=@pkg_config_library_directory@
+includedir=@pkg_config_include_directory@
+
+Name: bitcoin2050_shrincs
+Description: @PROJECT_DESCRIPTION@
+URL: @PROJECT_HOMEPAGE_URL@
+Version: @PROJECT_VERSION@
+Cflags: -I${includedir}
+Libs: -L${libdir} -lbitcoin2050_shrincs
