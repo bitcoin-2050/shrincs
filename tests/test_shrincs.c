@@ -155,6 +155,7 @@ int main(int argument_count, char **arguments) {
         TEST_CASE(test_breaking_a_sum_that_no_hash_has_exhausts_the_counters),
 #endif
 #if SHRINCS_HAS_AVX2_LANES
+        TEST_CASE(test_passing_the_processor_answers_as_it_does_to_the_compiler),
 #ifdef TEST_COMPILER_FINDS_AVX2
         TEST_CASE(test_passing_avx2_is_found_where_the_compiler_finds_it),
 #endif

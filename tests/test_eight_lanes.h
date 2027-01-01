@@ -20,6 +20,8 @@
 
 #if SHRINCS_HAS_AVX2_LANES
 
+#include <cpuid.h>
+
 /* More blocks than three groups of eight, and a last group of every size. */
 #define EIGHT_LANES_MAX_BLOCKS 26u
 #define BITS_OF_A_BLOCK (SHRINCS_SHA256_BLOCK_SIZE_BYTES * SHRINCS_BITS_PER_BYTE)
@@ -41,10 +43,23 @@ static engine_pair drawn_pair_on_avx2(uint64_t *random_state) {
     return hashes;
 }
 
-/* The compiler asks the processor and the system in its own way, with its runtime library, which Clang does not link
- * on NetBSD. */
-#if !defined(__NetBSD__) || !defined(__clang__)
-#define TEST_COMPILER_FINDS_AVX2 1
+/* The same answers as those that the macros of the compiler bring. */
+static void test_passing_the_processor_answers_as_it_does_to_the_compiler(test_context *context) {
+    uint32_t eax = 0;
+    uint32_t ebx = 0;
+    uint32_t ecx = 0;
+    uint32_t edx = 0;
+    __cpuid_count(SHRINCS_CPUID_EXTENDED_FEATURES_LEAF, 0, eax, ebx, ecx, edx);
+    shrincs_processor_answer extended_features = shrincs_ask_processor(SHRINCS_CPUID_EXTENDED_FEATURES_LEAF, 0);
+    CHECK(context, shrincs_highest_processor_leaf() >= SHRINCS_CPUID_EXTENDED_FEATURES_LEAF);
+    CHECK_INTEGER(context, extended_features.eax, eax);
+    CHECK_INTEGER(context, extended_features.ebx, ebx);
+    CHECK_INTEGER(context, extended_features.ecx, ecx);
+}
+
+/* The compiler asks the processor and the system in its own way, with its runtime library. Some builds have none to
+ * link, for NetBSD or for macOS from Linux: tests/CMakeLists.txt tries. */
+#ifdef TEST_COMPILER_FINDS_AVX2
 static void test_passing_avx2_is_found_where_the_compiler_finds_it(test_context *context) {
     __builtin_cpu_init();
     CHECK_INTEGER(context, shrincs_avx2_lanes_detected(), __builtin_cpu_supports("avx2") != 0);

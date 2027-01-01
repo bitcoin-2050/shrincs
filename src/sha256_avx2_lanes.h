@@ -25,13 +25,13 @@
 
 #define SHRINCS_HAS_AVX2_LANES 1
 
-#include <cpuid.h>
 #include <immintrin.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "params.h"
+#include "processor_question.h"
 #include "sha256_portable.h"
 #include "vector_registers.h"
 
@@ -53,16 +53,11 @@
 
 /* Whether the running processor has AVX2, and the system keeps the registers that it works on. */
 static int shrincs_avx2_lanes_detected(void) {
-    unsigned int eax = 0;
-    unsigned int ebx = 0;
-    unsigned int ecx = 0;
-    unsigned int edx = 0;
     if (shrincs_widest_registers() == SHRINCS_SSE_REGISTERS ||
-        (unsigned int)__get_cpuid_max(0, NULL) < SHRINCS_CPUID_EXTENDED_FEATURES_LEAF) {
+        shrincs_highest_processor_leaf() < SHRINCS_CPUID_EXTENDED_FEATURES_LEAF) {
         return 0;
     }
-    __cpuid_count(SHRINCS_CPUID_EXTENDED_FEATURES_LEAF, 0, eax, ebx, ecx, edx);
-    return (ebx & SHRINCS_CPUID_EBX_AVX2) != 0;
+    return (shrincs_ask_processor(SHRINCS_CPUID_EXTENDED_FEATURES_LEAF, 0).ebx & SHRINCS_CPUID_EBX_AVX2) != 0;
 }
 
 /* ---- Vectors. */

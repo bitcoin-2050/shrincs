@@ -26,7 +26,7 @@
  * - a message or a context may be NULL when its length is 0. No other pointer may be NULL unless
  *   a comment says so. A context has at most 255 bytes;
  * - signing is written so that its time does not depend on the secret key;
- * - every function that reads the secret key erases its copies of it, and overwrites the 44 KiB of
+ * - every function that reads the secret key erases its copies of it, and overwrites the 46 KiB of
  *   stack below it before it returns: give SHRINCS_STACK_BYTES to the thread that calls them. Built by
  *   GCC or Clang for AArch64 or x86-64, it also zeroes the registers it worked in, and so does
  *   shrincs_wipe, with which you erase your own buffers. The copies your program makes, and memory
@@ -45,7 +45,7 @@ extern "C" {
 /* The version of this library. */
 #define SHRINCS_VERSION_MAJOR 1
 #define SHRINCS_VERSION_MINOR 0
-#define SHRINCS_VERSION_PATCH 0
+#define SHRINCS_VERSION_PATCH 1
 
 /* Sizes in bytes. */
 #define SHRINCS_PUBLIC_KEY_BYTES 48
@@ -61,7 +61,7 @@ extern "C" {
 #define SHRINCS_SIGNATURE_MAX_BYTES 5777
 #define SHRINCS_STATE_RECORD_BYTES 96
 
-/* The stack of a thread that makes keys, signs or runs jobs, when you choose it: 64 KiB. The library goes 45 KiB
+/* The stack of a thread that makes keys, signs or runs jobs, when you choose it: 64 KiB. The library goes 47 KiB
  * deep. The rest is for what is there before it: your own functions, and on Linux what the C library keeps in the
  * stack that you asked for, the thread-local variables of the program among it. A system can ask for more, 128 KiB for
  * Linux on 64-bit ARM: take the larger of this and PTHREAD_STACK_MIN. */
@@ -70,8 +70,8 @@ extern "C" {
 /* The same for a thread that calls the library and runs some of its jobs itself: 80 KiB. */
 #define SHRINCS_STACK_WITH_JOBS_BYTES 81920
 #else
-/* Windows counts by 64 KiB and keeps 12 KiB of each stack for its guard: 64 KiB would leave 1 KiB to your own
- * functions. */
+/* Windows counts by 64 KiB and keeps 12 KiB of each stack for its guard: 64 KiB would leave too little to your
+ * own functions. */
 #define SHRINCS_STACK_BYTES 131072
 #define SHRINCS_STACK_WITH_JOBS_BYTES 131072
 #endif

@@ -16,7 +16,7 @@ static void shrincs_wipe_bytes(void *secret, size_t length_bytes) {
     (void)length_bytes;
 }
 
-#define SHRINCS_STACK_SCRUB_BYTES (44u * 1024u)
+#define SHRINCS_STACK_SCRUB_BYTES (46u * 1024u)
 
 typedef shrincs_status (*shrincs_secret_work)(void *call);
 

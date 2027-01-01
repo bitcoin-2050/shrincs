@@ -35,9 +35,9 @@ static void shrincs_wipe_bytes(void *secret, size_t length_bytes) {
 }
 
 /* Bytes of stack the scrub overwrites. tests/test_wiping.c checks that 8 KiB are left beyond the
- * deepest signing function: on AArch64 with Clang it reaches 36,804 bytes. Any thread that signs needs
+ * deepest signing function: on AArch64 with Clang it reaches 36,872 bytes. Any thread that signs needs
  * more than this: SHRINCS_STACK_BYTES in the header. */
-#define SHRINCS_STACK_SCRUB_BYTES (44u * 1024u)
+#define SHRINCS_STACK_SCRUB_BYTES (46u * 1024u)
 
 /* Zeroes an array as large as the scrub, which sits where the frames of the functions the caller
  * called were. */

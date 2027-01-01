@@ -4,8 +4,8 @@
  * What the library leaves of a secret on the stack and in the registers after it returns.
  *
  * Each function runs in a thread whose stack is a buffer of this program, painted beforehand, or on Windows in a
- * fiber. Once it has ended, that stack is searched for the seeds of the key, for the HMAC keys made
- * from them, and for chain values the signature does not reveal: whole values, or any 8 bytes in
+ * fiber. Once it has ended, that stack is searched, below where the function started, for the seeds of the key, for the
+ * HMAC keys made from them, and for chain values the signature does not reveal: whole values, or any 4 bytes in
  * a row of one. The registers are copied as the function returns, and searched in the same way.
  *
  * The same program is built a second time on a library whose wiping function does nothing
@@ -294,13 +294,23 @@ static void run_library_call(void *argument) {
 
 static void run_below_a_margin(void *argument) {
     volatile unsigned char margin[MARGIN_BYTES];
-    margin[0] = PAINT_BYTE;
-    margin[MARGIN_BYTES - 1u] = PAINT_BYTE;
+    for (size_t i = 0; i < MARGIN_BYTES; i++) {
+        margin[i] = PAINT_BYTE;
+    }
     thread_work *work = (thread_work *)argument;
     work->call_depth = (uintptr_t)&margin[0];
+    /* The call starts without what the thread got from the one that made it in the other registers too. */
+    shrincs_clear_registers();
     call_and_read_registers(run_library_call, work, work->registers);
-    /* Read after the call, so that the margin cannot be dropped before it. */
-    work->has_its_margin = margin[0] == margin[MARGIN_BYTES - 1u];
+    /* Only what is below the margin is searched: a call that wrote above where it started is refused. Nothing is called
+     * here, which would write over what the call left. */
+    int is_intact = 1;
+    for (size_t i = 0; i < MARGIN_BYTES; i++) {
+        if (margin[i] != PAINT_BYTE) {
+            is_intact = 0;
+        }
+    }
+    work->has_its_margin = is_intact;
 }
 
 /* What the thread runs first. It is born with the registers of the one that made it, where this program may have a
@@ -317,10 +327,11 @@ static void run_in_a_fiber(void *argument) {
     (void)start_the_thread(argument);
 }
 
-/* Runs the call on a painted stack; returns the stack, or NULL when no fiber could be made. The description receives
- * the address the call started below, and the registers as it left them. */
+/* Runs the call on a painted stack; returns the stack, or NULL when no fiber could be made or when the call wrote above
+ * where it started. The description receives the address the call started below, and the registers as it left them. */
 static const unsigned char *run_on_painted_stack(thread_work *described) {
-    return run_on_a_fiber(run_in_a_fiber, described, STACK_BYTES, (int)PAINT_BYTE);
+    const unsigned char *stack = run_on_a_fiber(run_in_a_fiber, described, STACK_BYTES, (int)PAINT_BYTE);
+    return described->has_its_margin ? stack : NULL;
 }
 
 #else
@@ -334,8 +345,9 @@ static unsigned char *painted_stack(void) {
     return stack;
 }
 
-/* Runs the call on the painted stack; returns the stack, or NULL when the thread could not run. The
- * description receives the address the call started below, and the registers as it left them. */
+/* Runs the call on the painted stack; returns the stack, or NULL when the thread could not run or when the call wrote
+ * above where it started. The description receives the address the call started below, and the registers as it left
+ * them. */
 static const unsigned char *run_on_painted_stack(thread_work *described) {
     unsigned char *stack = painted_stack();
     pthread_attr_t attributes;
@@ -420,6 +432,20 @@ static size_t search(const unsigned char *memory, size_t memory_bytes, const cha
     return words;
 }
 
+/* How many words of secrets are in what the call wrote on the stack. What is above where it started belongs to the
+ * system and to this file: with glibc, the descriptor of the thread, into which pthread_create copies bytes of its own
+ * frame that nothing has set, and there the search before this one may have had a word of a secret. Below what the call
+ * wrote there is only paint, and searching it would take most of the time. */
+static size_t search_the_stack(const unsigned char *stack, const thread_work *described, const char *call_name) {
+    return search(&stack[first_written_byte(stack)], used_stack_bytes(stack, described->call_depth), "on the stack",
+                  described->work, call_name);
+}
+
+/* How many are in the registers as the call left them. */
+static size_t search_the_registers(const thread_work *described, const char *call_name) {
+    return search(described->registers, sizeof(described->registers), "in the registers", described->work, call_name);
+}
+
 /*
  * Every public function that reads the secret key scrubs the stack before it returns. The scrub
  * covers the computation when the computation goes no deeper than the scrub's size, with a margin for
@@ -456,11 +482,8 @@ static void search_after(test_context *context, library_call call, const char *c
     size_t used_bytes = used_stack_bytes(stack, described.call_depth);
     printf("    %s, engine %d: %zu bytes of stack used\n", call_name, (int)work->engine, used_bytes);
     check_stack_depth(context, used_bytes);
-    /* Below, there is only paint: no secret is in it, and searching it takes most of the time. */
-    size_t written = first_written_byte(stack);
-    left->on_the_stack += search(&stack[written], STACK_BYTES - written, "on the stack", work, call_name);
-    left->in_the_registers +=
-        search(described.registers, sizeof(described.registers), "in the registers", work, call_name);
+    left->on_the_stack += search_the_stack(stack, &described, call_name);
+    left->in_the_registers += search_the_registers(&described, call_name);
 }
 
 static words_left words_left_by(test_context *context, library_call call, const char *call_name) {
@@ -553,10 +576,8 @@ static void run_and_search_jobs(void *run_context, size_t job_count, void (*job)
         }
         size_t used_bytes = used_stack_bytes(stack, described.call_depth);
         check_stack_depth(jobs->context, used_bytes);
-        size_t written = first_written_byte(stack);
-        jobs->left.on_the_stack += search(&stack[written], STACK_BYTES - written, "on the stack", jobs->work, "a job");
-        jobs->left.in_the_registers +=
-            search(described.registers, sizeof(described.registers), "in the registers", jobs->work, "a job");
+        jobs->left.on_the_stack += search_the_stack(stack, &described, "a job");
+        jobs->left.in_the_registers += search_the_registers(&described, "a job");
         jobs->searched_count++;
     }
 }
@@ -674,11 +695,46 @@ static size_t words_found_in_a_register(test_context *context) {
     prepare(context, &work, SHRINCS_ENGINE_PORTABLE, SMALL_TREE);
     thread_work described = {.call = leave_a_secret_in_a_register, .work = &work};
     CHECK(context, run_on_painted_stack(&described) != NULL);
-    return search(described.registers, sizeof(described.registers), "in the registers", &work, "the control");
+    return search_the_registers(&described, "the control");
 }
 
 static void test_passing_a_secret_left_in_a_register_is_found(test_context *context) {
     CHECK_INTEGER(context, words_found_in_a_register(context) > 0, TEST_READS_REGISTERS);
+}
+
+/* More of the stack than pthread_create uses. */
+#define HELD_BYTES (16u * 1024u)
+
+/* Leaves sk_prf all over the stack below the function that calls this one, where the next one has its frame. */
+static void leave_a_secret_on_the_stack(const subject *work) {
+    unsigned char area[HELD_BYTES];
+    volatile unsigned char *held = area;
+    for (size_t i = 0; i < HELD_BYTES; i++) {
+        held[i] = work->seed[SHRINCS_HASH_SIZE_BYTES + i % SHRINCS_HASH_SIZE_BYTES];
+    }
+}
+
+/* Called through a volatile pointer, so that the area is never in the frame of its caller. */
+static void (*const volatile leave_a_secret_below)(const subject *work) = leave_a_secret_on_the_stack;
+
+static void call_nothing(subject *work) {
+    work->status = SHRINCS_OK;
+}
+
+/* What the thread that makes the other one has on its stack and in its registers is not what the call leaves. */
+static void test_neutral_a_call_that_does_nothing_leaves_nothing_of_what_the_test_holds(test_context *context) {
+    static subject work;
+    prepare(context, &work, SHRINCS_ENGINE_PORTABLE, SMALL_TREE);
+    leave_a_secret_below(&work);
+    leave_a_secret_in_a_register(&work);
+    thread_work described = {.call = call_nothing, .work = &work};
+    const unsigned char *stack = run_on_painted_stack(&described);
+    CHECK(context, stack != NULL);
+    if (stack == NULL) {
+        return;
+    }
+    CHECK_INTEGER(context, search_the_stack(stack, &described, "nothing"), 0);
+    CHECK_INTEGER(context, search_the_registers(&described, "nothing"), 0);
 }
 
 #if TEST_READS_REGISTERS
@@ -733,9 +789,7 @@ static void test_derived_wiping_a_buffer_zeroes_the_registers(test_context *cont
     prepare(context, &work, SHRINCS_ENGINE_PORTABLE, SMALL_TREE);
     thread_work described = {.call = read_a_secret_then_wipe, .work = &work};
     CHECK(context, run_on_painted_stack(&described) != NULL);
-    CHECK_INTEGER(context,
-                  search(described.registers, sizeof(described.registers), "in the registers", &work, "shrincs_wipe"),
-                  0);
+    CHECK_INTEGER(context, search_the_registers(&described, "shrincs_wipe"), 0);
 }
 
 static void test_derived_reading_a_key_leaves_no_secret(test_context *context) {
@@ -792,8 +846,7 @@ static void test_breaking_without_wiping_a_secret_stays_in_a_register(test_conte
     prepare(context, &work, SHRINCS_ENGINE_PORTABLE, SMALL_TREE);
     thread_work described = {.call = read_a_secret_then_wipe, .work = &work};
     CHECK(context, run_on_painted_stack(&described) != NULL);
-    size_t words = search(described.registers, sizeof(described.registers), "in the registers", &work, "shrincs_wipe");
-    CHECK_INTEGER(context, words > 0, TEST_READS_REGISTERS);
+    CHECK_INTEGER(context, search_the_registers(&described, "shrincs_wipe") > 0, TEST_READS_REGISTERS);
 }
 
 #endif
@@ -801,6 +854,7 @@ static void test_breaking_without_wiping_a_secret_stays_in_a_register(test_conte
 int main(int argument_count, char **arguments) {
     static const test_case cases[] = {
         TEST_CASE(test_passing_a_secret_left_in_a_register_is_found),
+        TEST_CASE(test_neutral_a_call_that_does_nothing_leaves_nothing_of_what_the_test_holds),
 #if TEST_READS_REGISTERS
         TEST_CASE(test_neutral_a_function_starts_without_what_the_test_holds_in_its_registers),
 #endif

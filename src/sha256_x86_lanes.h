@@ -27,12 +27,12 @@
 
 #define SHRINCS_HAS_X86_LANES 1
 
-#include <cpuid.h>
 #include <immintrin.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include "params.h"
+#include "processor_question.h"
 #include "sha256_portable.h"
 #include "wipe.h"
 
@@ -64,28 +64,22 @@
 #define SHRINCS_X86_ONE_WORD_BYTES 4
 #define SHRINCS_X86_TWO_WORDS_BYTES 8
 
-/* CPUID leaves and feature bits (Intel SDM, volume 2, "CPUID"). */
-#define SHRINCS_CPUID_FEATURES_LEAF 1u
+/* CPUID feature bits (Intel SDM, volume 2, "CPUID"). */
 #define SHRINCS_CPUID_ECX_SSSE3 (1u << 9)
 #define SHRINCS_CPUID_ECX_SSE41 (1u << 19)
-#define SHRINCS_CPUID_EXTENDED_FEATURES_LEAF 7u
 #define SHRINCS_CPUID_EBX_SHA (1u << 29)
 
 /* Whether the running processor has the SHA instructions and the two SSE levels the code around
  * them uses. Every 64-bit operating system saves the registers they work on. */
 static int shrincs_x86_lanes_detected(void) {
-    unsigned int eax = 0;
-    unsigned int ebx = 0;
-    unsigned int ecx = 0;
-    unsigned int edx = 0;
-    if ((unsigned int)__get_cpuid_max(0, NULL) < SHRINCS_CPUID_EXTENDED_FEATURES_LEAF) {
+    if (shrincs_highest_processor_leaf() < SHRINCS_CPUID_EXTENDED_FEATURES_LEAF) {
         return 0;
     }
-    __cpuid(SHRINCS_CPUID_FEATURES_LEAF, eax, ebx, ecx, edx);
-    int has_ssse3 = (ecx & SHRINCS_CPUID_ECX_SSSE3) != 0;
-    int has_sse41 = (ecx & SHRINCS_CPUID_ECX_SSE41) != 0;
-    __cpuid_count(SHRINCS_CPUID_EXTENDED_FEATURES_LEAF, 0, eax, ebx, ecx, edx);
-    int has_sha = (ebx & SHRINCS_CPUID_EBX_SHA) != 0;
+    shrincs_processor_answer features = shrincs_ask_processor(SHRINCS_CPUID_FEATURES_LEAF, 0);
+    int has_ssse3 = (features.ecx & SHRINCS_CPUID_ECX_SSSE3) != 0;
+    int has_sse41 = (features.ecx & SHRINCS_CPUID_ECX_SSE41) != 0;
+    shrincs_processor_answer extended_features = shrincs_ask_processor(SHRINCS_CPUID_EXTENDED_FEATURES_LEAF, 0);
+    int has_sha = (extended_features.ebx & SHRINCS_CPUID_EBX_SHA) != 0;
     return has_ssse3 && has_sse41 && has_sha;
 }
 

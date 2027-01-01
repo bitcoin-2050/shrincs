@@ -16,11 +16,22 @@ endfunction()
 
 # ---- The suite, which includes the library's source to reach its internal functions.
 
+# Can a program ask the runtime library of this compiler what the processor has? It must link, not only compile.
+include(CheckCSourceCompiles)
+set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
+check_c_source_compiles("
+  int main(void) {
+      __builtin_cpu_init();
+      return __builtin_cpu_supports(\"avx2\") != 0;
+  }
+" BITCOIN2050_SHRINCS_COMPILER_FINDS_AVX2)
+
 function(add_suite name)
   bitcoin2050_shrincs_add_internal_program(${name} test_shrincs.c)
   target_compile_definitions(${name} PRIVATE
     SHRINCS_TEST_DATA_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/data"
     SHRINCS_TEST_BUILD_VERSION="${PROJECT_VERSION}"
+    $<$<BOOL:${BITCOIN2050_SHRINCS_COMPILER_FINDS_AVX2}>:TEST_COMPILER_FINDS_AVX2=1>
   )
   foreach(family IN ITEMS passing breaking neutral inverse derived)
     add_test(NAME ${name}.${family} COMMAND ${name} test_${family}_)
@@ -28,6 +39,16 @@ function(add_suite name)
 endfunction()
 
 add_suite(test_shrincs)
+
+# A char has a sign or not, by the system and by the options of the project: the signatures are the same.
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" AND NOT MSVC)
+  bitcoin2050_shrincs_add_internal_program(test_shrincs_unsigned_char test_shrincs.c)
+  get_target_property(definitions test_shrincs COMPILE_DEFINITIONS)
+  set_target_properties(test_shrincs_unsigned_char PROPERTIES COMPILE_DEFINITIONS "${definitions}")
+  target_compile_options(test_shrincs_unsigned_char PRIVATE -funsigned-char)
+  add_test(NAME shrincs.neutral_a_char_without_a_sign_changes_nothing
+    COMMAND test_shrincs_unsigned_char test_passing_)
+endif()
 
 # ---- The answers in words, held to the statuses of the header.
 

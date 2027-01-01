@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.16)
 string(COMPARE EQUAL "${CMAKE_BUILD_TYPE}$ENV{CMAKE_BUILD_TYPE}" "" BITCOIN2050_SHRINCS_NO_TYPE_WAS_CHOSEN)
 
 project(bitcoin2050_shrincs
-  VERSION 1.0.0
+  VERSION 1.0.1
   DESCRIPTION "SHRINCS, the post-quantum signatures of BIP 363, in C99"
   HOMEPAGE_URL "https://bitcoin2050.org"
   LANGUAGES C
@@ -138,6 +138,12 @@ target_include_directories(bitcoin2050_shrincs PUBLIC
 # Added to another project and not installed with it: compiled only if something links it.
 if(NOT BITCOIN2050_SHRINCS_IS_TOP_LEVEL AND NOT BITCOIN2050_SHRINCS_INSTALL)
   set_target_properties(bitcoin2050_shrincs PROPERTIES EXCLUDE_FROM_ALL ON)
+endif()
+
+# Where a size has 32 bits, no message reaches the longest that BIP 363 takes, and GCC warns of the check that says so.
+# A project that stops at every warning could not add this folder.
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" AND NOT MSVC)
+  target_compile_options(bitcoin2050_shrincs PRIVATE -Wno-type-limits)
 endif()
 
 # ---- The warnings of our own builds.

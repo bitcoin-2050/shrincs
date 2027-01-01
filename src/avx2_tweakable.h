@@ -75,12 +75,14 @@ static SHRINCS_AVX2_HELPER void shrincs_avx2_repeat_value(__m256i values[SHRINCS
 
 /* ---- Choices without a branch. */
 
-/* For each hash, the value of `if_all` where the bits of `selector` are all ones, that of `if_none` where none is. */
+/* For each hash, the value of `if_all` where the bits of `selector` are all ones, that of `if_none` where none is. Not
+ * by _mm256_blendv_epi8: with -funsigned-char, GCC 12.1 to 12.3 and 13.1 compile it into a test that is never true. */
 static SHRINCS_AVX2_HELPER void shrincs_avx2_select(__m256i chosen[SHRINCS_AVX2_VALUE_WORDS], __m256i selector,
                                                     const __m256i if_all[SHRINCS_AVX2_VALUE_WORDS],
                                                     const __m256i if_none[SHRINCS_AVX2_VALUE_WORDS]) {
     for (size_t word = 0; word < SHRINCS_AVX2_VALUE_WORDS; word++) {
-        chosen[word] = _mm256_blendv_epi8(if_none[word], if_all[word], selector);
+        __m256i kept = _mm256_andnot_si256(selector, if_none[word]);
+        chosen[word] = _mm256_or_si256(_mm256_and_si256(selector, if_all[word]), kept);
     }
 }
 

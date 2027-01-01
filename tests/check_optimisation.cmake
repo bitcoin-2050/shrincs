@@ -98,8 +98,11 @@ elseif(CHECK STREQUAL "inverse_a_generator_with_several_configurations_decides_a
   set(ninja "${WORK_FOLDER}/ninja")
   file(WRITE "${ninja}" "#!/bin/sh\necho 1.12.1\n")
   run_or_stop(chmod +x "${ninja}")
+  # In a file: on its way through the functions above, CMake 3.22 cuts a list in two arguments.
+  set(two_types "${WORK_FOLDER}/two_types.cmake")
+  file(WRITE "${two_types}" "set(CMAKE_CONFIGURATION_TYPES \"Debug;Release\" CACHE STRING \"\")\n")
   configure_project(several "Ninja Multi-Config" "-DCMAKE_MAKE_PROGRAM=${ninja}" -DCMAKE_C_COMPILER_FORCED=ON
-    "-DCMAKE_CONFIGURATION_TYPES=Debug\;Release")
+    -C "${two_types}")
   read_levels(several consumer.c levels_of_the_types)
   expect_levels(several shrincs.c "${levels_of_the_types}")
 elseif(CHECK STREQUAL "derived_the_programs_of_the_project_keep_their_options")

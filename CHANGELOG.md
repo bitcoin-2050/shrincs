@@ -2,14 +2,20 @@
 
 Versions follow [semantic versioning](https://semver.org). A new version of BIP 363 that changes a key or a signature is a new major version here.
 
-## After 1.0.0
+## 1.0.1
 
-The library does not change.
+The same keys, the same signatures, the same answers, except where a compiler at fault made them wrong: the first line below. The engine on AVX2, the headers that ask an x86-64 processor what it has, and the size of the stack that is overwritten change; the portable code does not.
 
+- Built by GCC 12.1, 12.2, 12.3 or 13.1 with `-funsigned-char`, and run on an x86-64 processor that has AVX2 and not the SHA instructions, the library refused valid signatures, accepted forged ones and made wrong keys, in 1.0.0 too. Whoever had seen one signature made with a state could have such a build accept another message. GCC 12.2 is the one of Debian 12, and 12.3 the package `gcc-12` of Ubuntu 22.04. Build again with this version. If you made a key with such a build, ask `shrincs_secret_key_is_consistent` of this version: when it answers no, only such a build verifies the signatures of that key; make another one. The fault is in `_mm256_blendv_epi8` of these compilers, and the engine on AVX2 no longer uses it. Without this option, or with GCC 11.4, 12.4, 13.2 or 14, or Clang, it was right. The tests now run with a `char` without a sign too.
+- Built by Clang 18 at `-O1` and run on an x86-64 processor without the SHA instructions, the library changed a register of its caller, which could crash, and took the portable engine instead of AVX2. No other compiler or level that was tried does this. The library now asks the processor itself, without the macros of `<cpuid.h>`.
+- The stack that is overwritten after the work on a secret is 46 KiB, and no longer 44. With the Clang of Xcode 27, at `-Os`, a signature uses 36,872 bytes of it, which left 8 bytes less than the 8 KiB kept for other compilers. No secret was left. `SHRINCS_STACK_BYTES` does not change.
 - A program that changes signatures without the key, a million times, and has each result verified: `tests/changed_signatures.c`.
 - In a clone made on Windows, where Git may change the ends of the lines, `reproduce.sh` starts and the tests read their vectors. They pass with clang-cl too.
 - A test program without its vectors stops and says so.
 - The tests, and the examples that keep a key on the disk, compile for FreeBSD, NetBSD and OpenBSD.
+- A project that stops at every warning can add this folder on a 32-bit processor too, with GCC.
+- The tests pass with CMake 3.22, and compile on Linux for macOS on Intel processors.
+- The search for secrets on the stack looks at what the library wrote, and no longer at what `pthread_create` copies there from the test itself: it passes with GCC 11 and 12 on x86-64 too.
 
 ## 1.0.0
 

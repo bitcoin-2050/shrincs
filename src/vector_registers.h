@@ -10,9 +10,9 @@
 
 #if defined(__GNUC__) && defined(__x86_64__)
 
-#include <cpuid.h>
-#include <stddef.h>
 #include <stdint.h>
+
+#include "processor_question.h"
 
 /* CPUID bits, and the state components of XCR0 (Intel SDM, volume 2, "CPUID" and "XGETBV"). The system
  * says in XCR0 which registers it saves: the others cannot be used. */
@@ -30,14 +30,12 @@ typedef enum shrincs_vector_registers {
 } shrincs_vector_registers;
 
 static shrincs_vector_registers shrincs_widest_registers(void) {
-    unsigned int eax = 0;
-    unsigned int ebx = 0;
-    unsigned int ecx = 0;
-    unsigned int edx = 0;
-    if (!__get_cpuid(1u, &eax, &ebx, &ecx, &edx)) {
+    uint32_t highest_leaf = shrincs_highest_processor_leaf();
+    if (highest_leaf < SHRINCS_CPUID_FEATURES_LEAF) {
         return SHRINCS_SSE_REGISTERS;
     }
-    if ((ecx & SHRINCS_CPUID_ECX_OSXSAVE) == 0 || (ecx & SHRINCS_CPUID_ECX_AVX) == 0) {
+    uint32_t features = shrincs_ask_processor(SHRINCS_CPUID_FEATURES_LEAF, 0).ecx;
+    if ((features & SHRINCS_CPUID_ECX_OSXSAVE) == 0 || (features & SHRINCS_CPUID_ECX_AVX) == 0) {
         return SHRINCS_SSE_REGISTERS;
     }
     uint32_t saved_states = 0;
@@ -48,11 +46,12 @@ static shrincs_vector_registers shrincs_widest_registers(void) {
         return SHRINCS_SSE_REGISTERS;
     }
     if ((saved_states & SHRINCS_XCR0_AVX512_STATE) != SHRINCS_XCR0_AVX512_STATE ||
-        (unsigned int)__get_cpuid_max(0, NULL) < 7u) { /* an int in the headers of older Clangs */
+        highest_leaf < SHRINCS_CPUID_EXTENDED_FEATURES_LEAF) {
         return SHRINCS_AVX_REGISTERS;
     }
-    __cpuid_count(7u, 0, eax, ebx, ecx, edx);
-    return (ebx & SHRINCS_CPUID_EBX_AVX512F) != 0 ? SHRINCS_AVX512_REGISTERS : SHRINCS_AVX_REGISTERS;
+    shrincs_processor_answer extended_features = shrincs_ask_processor(SHRINCS_CPUID_EXTENDED_FEATURES_LEAF, 0);
+    int has_avx512 = (extended_features.ebx & SHRINCS_CPUID_EBX_AVX512F) != 0;
+    return has_avx512 ? SHRINCS_AVX512_REGISTERS : SHRINCS_AVX_REGISTERS;
 }
 
 #endif
