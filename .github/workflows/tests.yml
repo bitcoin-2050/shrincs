@@ -1,0 +1,60 @@
+# Copyright 2026 Mounir R'Quiba
+# SPDX-License-Identifier: MIT
+#
+# What must pass before a change is taken. Once a week too: the machines and their compilers change.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '47 5 * * 6'
+  workflow_dispatch:
+
+# Nothing here writes to the repository, and no step is given a secret.
+permissions:
+  contents: read
+
+# A new commit on a branch stops the checks of the one before.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: test, ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, macos-26, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, without a warning
+        run: |
+          cmake -B build -DBITCOIN2050_SHRINCS_WARNINGS_AS_ERRORS=ON
+          cmake --build build --config Release --parallel 4
+      - name: Tests
+        run: ctest --test-dir build --build-config Release --output-on-failure --parallel 4
+
+  reproduce:
+    name: Clang, GCC and sanitizers, by reproduce.sh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The checks that the README shows
+        run: ./reproduce.sh --quick
+      - name: The end of each output
+        if: failure()
+        run: tail -n 60 reproduce-results/*.txt
