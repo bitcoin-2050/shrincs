@@ -78,6 +78,7 @@ int main(int argument_count, char **arguments) {
         TEST_CASE(test_neutral_missing_trailing_bits_count_as_zero),
         TEST_CASE(test_neutral_chains_without_steps_keep_their_values),
         TEST_CASE(test_neutral_engine_changes_neither_verdict_nor_cost),
+        TEST_CASE(test_neutral_the_line_ends_of_windows_change_nothing),
         TEST_CASE(test_neutral_null_outputs_change_nothing),
         TEST_CASE(test_neutral_the_fields_that_a_refusal_does_not_name_are_zero),
         TEST_CASE(test_neutral_extreme_supported_structures_are_accepted),
@@ -154,7 +155,9 @@ int main(int argument_count, char **arguments) {
         TEST_CASE(test_breaking_a_sum_that_no_hash_has_exhausts_the_counters),
 #endif
 #if SHRINCS_HAS_AVX2_LANES
+#ifdef TEST_COMPILER_FINDS_AVX2
         TEST_CASE(test_passing_avx2_is_found_where_the_compiler_finds_it),
+#endif
         TEST_CASE(test_passing_eight_lanes_give_the_hashes_of_the_portable_engine),
         TEST_CASE(test_breaking_a_bit_changed_in_one_lane_changes_the_output_of_that_lane_alone),
         TEST_CASE(test_breaking_a_search_on_avx2_without_a_good_counter_finds_none),

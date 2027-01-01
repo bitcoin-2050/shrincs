@@ -81,14 +81,14 @@ static size_t shrincs_test_split(char *line, char **fields, size_t capacity) {
     return count;
 }
 
-/* Calls `read_line` on every non-comment line of a file; returns the lines read, or 0 when
- * the file cannot be read. */
+/* Calls `read_line` on every non-comment line of a file; returns the lines read. Without any, or when
+ * one cannot be read, it says so and stops the program: a test has nothing to say without its vectors. */
 static size_t shrincs_test_for_each_line(const char *path, void *destination,
                                          int (*read_line)(void *destination, size_t index, char **fields,
                                                           size_t field_count)) {
     static char contents[SHRINCS_TEST_FILE_CAPACITY];
     if (!read_text_file(contents, sizeof(contents), path)) {
-        return 0;
+        contents[0] = '\0';
     }
     size_t index = 0;
     char *line = contents;
@@ -101,7 +101,8 @@ static size_t shrincs_test_for_each_line(const char *path, void *destination,
             char *fields[SHRINCS_TEST_MAX_FIELDS];
             size_t field_count = shrincs_test_split(line, fields, SHRINCS_TEST_MAX_FIELDS);
             if (!read_line(destination, index, fields, field_count)) {
-                return 0;
+                index = 0;
+                break;
             }
             index++;
         }
@@ -109,6 +110,10 @@ static size_t shrincs_test_for_each_line(const char *path, void *destination,
             break;
         }
         line = line_end + 1;
+    }
+    if (index == 0) {
+        fprintf(stderr, "no vector read from %s\n", path);
+        exit(EXIT_FAILURE);
     }
     return index;
 }
@@ -126,7 +131,7 @@ static int shrincs_test_read_reference_line(void *destination, size_t index, cha
            hex_decode_string(vector->signature, sizeof(vector->signature), &vector->signature_length, fields[5]);
 }
 
-/* Every vector of reference-0e04c857.txt; returns the count (0 when unreadable). */
+/* Every vector of reference-0e04c857.txt; returns the count. */
 static size_t shrincs_test_reference_vectors(shrincs_reference_vector *vectors) {
     return shrincs_test_for_each_line(SHRINCS_TEST_REFERENCE_FILE, vectors, shrincs_test_read_reference_line);
 }

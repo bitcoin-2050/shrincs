@@ -144,7 +144,8 @@ endif()
 
 set(BITCOIN2050_SHRINCS_WARNINGS "")
 if(BITCOIN2050_SHRINCS_IS_TOP_LEVEL)
-  if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+  # For clang-cl, -Wall means every warning that Clang has.
+  if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" AND NOT MSVC)
     list(APPEND BITCOIN2050_SHRINCS_WARNINGS
       -Wall -Wextra -pedantic -Wvla -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wundef -Wcast-align)
     if(BITCOIN2050_SHRINCS_WARNINGS_AS_ERRORS)

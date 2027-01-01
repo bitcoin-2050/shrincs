@@ -130,6 +130,13 @@ static void test_neutral_engine_changes_neither_verdict_nor_cost(test_context *c
 }
 
 /* A null `verified` and a null `detail` are accepted, and change neither verdict. */
+/* On Windows, Git may end the lines of a vector file with CR LF. */
+static void test_neutral_the_line_ends_of_windows_change_nothing(test_context *context) {
+    char text[] = "# a comment\r\nname 0011\r\n\r\nlast";
+    keep_line_feeds_only(text);
+    CHECK(context, strcmp(text, "# a comment\nname 0011\n\nlast") == 0);
+}
+
 static void test_neutral_null_outputs_change_nothing(test_context *context) {
     static shrincs_reference_vector vector;
     CHECK(context, first_vector(&vector, "stateful-"));

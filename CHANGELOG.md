@@ -7,6 +7,9 @@ Versions follow [semantic versioning](https://semver.org). A new version of BIP 
 The library does not change.
 
 - A program that changes signatures without the key, a million times, and has each result verified: `tests/changed_signatures.c`.
+- In a clone made on Windows, where Git may change the ends of the lines, `reproduce.sh` starts and the tests read their vectors. They pass with clang-cl too.
+- A test program without its vectors stops and says so.
+- The tests, and the examples that keep a key on the disk, compile for FreeBSD, NetBSD and OpenBSD.
 
 ## 1.0.0
 

@@ -70,8 +70,20 @@ static void hex_write(FILE *stream, const unsigned char *bytes, size_t length) {
     }
 }
 
-/* Reads a whole file into `buffer` (capacity `capacity`), zero-terminated. Returns 1, or 0
- * when the file cannot be read or does not fit. */
+/* Turns each CR LF into LF: on Windows, Git may write the lines of a text file with both. */
+static void keep_line_feeds_only(char *text) {
+    char *kept = text;
+    for (const char *cursor = text; *cursor != '\0'; cursor++) {
+        if (cursor[0] != '\r' || cursor[1] != '\n') {
+            *kept = *cursor;
+            kept++;
+        }
+    }
+    *kept = '\0';
+}
+
+/* Reads a whole file into `buffer` (capacity `capacity`), zero-terminated, its lines ended by LF.
+ * Returns 1, or 0 when the file cannot be read or does not fit. */
 static int read_text_file(char *buffer, size_t capacity, const char *path) {
     FILE *file = fopen(path, "rb");
     if (file == NULL) {
@@ -84,6 +96,7 @@ static int read_text_file(char *buffer, size_t capacity, const char *path) {
         return 0;
     }
     buffer[length] = '\0';
+    keep_line_feeds_only(buffer);
     return 1;
 }
 

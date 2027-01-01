@@ -5,9 +5,12 @@
  * flushed before it has its name, two programs never write to the same one, a lock keeps the others waiting, and what a
  * killed program left is removed.
  *
- * Usage: test_durable_files <folder that is not there yet>
+ * Usage: test_shrincs_durable_files <folder that is not there yet>
  */
+/* The BSDs hide flock from a program that asks for POSIX by name. */
+#if !defined(__FreeBSD__) && !defined(__NetBSD__) && !defined(__OpenBSD__)
 #define _POSIX_C_SOURCE 200809L
+#endif
 #define _DARWIN_C_SOURCE
 
 #include <stdlib.h>
@@ -419,7 +422,7 @@ int main(int argument_count, char **arguments) {
         TEST_CASE(test_derived_a_file_is_flushed_before_it_has_its_name),
     };
     if (argument_count != 2 || !is_absent(arguments[1]) || !make_private_folder(arguments[1])) {
-        fprintf(stderr, "usage: test_durable_files <folder that is not there yet>\n");
+        fprintf(stderr, "usage: test_shrincs_durable_files <folder that is not there yet>\n");
         return EXIT_FAILURE;
     }
     test_folder = arguments[1];

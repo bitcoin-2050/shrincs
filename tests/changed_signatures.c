@@ -265,10 +265,6 @@ int main(int argument_count, char **arguments) {
     static shrincs_signing_vector vectors[SHRINCS_TEST_MAX_VECTORS];
     static trial current;
     size_t vector_count = shrincs_test_signing_vectors(vectors);
-    if (vector_count == 0) {
-        fprintf(stderr, "changed_signatures: %s cannot be read\n", SHRINCS_TEST_SIGNING_FILE);
-        return EXIT_FAILURE;
-    }
     current.engine_count = shrincs_test_engines(current.engines);
     current.one_in = 1u;
     if (argument_count == 2 && strcmp(arguments[1], "control") == 0) {

@@ -5,8 +5,9 @@
  * flush it, rename it over the old one, make the new name last. For Linux, macOS and the BSDs, which have flock, and
  * for Windows.
  *
- * The program that includes this file first defines _POSIX_C_SOURCE as 200809L, and _DARWIN_C_SOURCE for F_FULLFSYNC
- * on macOS. The functions that store, read and lock say on the standard error what failed.
+ * The program that includes this file first defines _POSIX_C_SOURCE as 200809L, but on the BSDs, which then hide flock,
+ * and _DARWIN_C_SOURCE for F_FULLFSYNC on macOS. The functions that store, read and lock say on the standard error what
+ * failed.
  */
 #ifndef EXAMPLES_DURABLE_FILES_H
 #define EXAMPLES_DURABLE_FILES_H

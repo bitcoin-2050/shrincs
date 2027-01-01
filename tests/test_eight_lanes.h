@@ -41,11 +41,15 @@ static engine_pair drawn_pair_on_avx2(uint64_t *random_state) {
     return hashes;
 }
 
-/* The compiler asks the processor and the system in its own way. */
+/* The compiler asks the processor and the system in its own way, with its runtime library, which Clang does not link
+ * on NetBSD. */
+#if !defined(__NetBSD__) || !defined(__clang__)
+#define TEST_COMPILER_FINDS_AVX2 1
 static void test_passing_avx2_is_found_where_the_compiler_finds_it(test_context *context) {
     __builtin_cpu_init();
     CHECK_INTEGER(context, shrincs_avx2_lanes_detected(), __builtin_cpu_supports("avx2") != 0);
 }
+#endif
 
 /* The SHA instructions come first, then AVX2, then plain C. */
 static void test_derived_avx2_is_chosen_only_without_the_sha_instructions(test_context *context) {

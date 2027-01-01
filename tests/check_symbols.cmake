@@ -49,8 +49,9 @@ foreach(line IN LISTS lines)
   set(name "${CMAKE_MATCH_2}")
   if(letter STREQUAL "U")
     list(APPEND imported_names "${name}")
-  elseif(letter MATCHES "[A-Z]" AND NOT name MATCHES "^_")
-    # A name that starts with an underscore belongs to the compiler and the linker.
+  elseif(letter MATCHES "[A-Z]" AND NOT name MATCHES "^[_?]")
+    # A name that starts with an underscore belongs to the compiler and the linker. One that starts with a question mark,
+    # which no name in C does, is a string as clang-cl writes it.
     list(APPEND defined_names "${name}")
   endif()
 endforeach()

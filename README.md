@@ -372,27 +372,27 @@ One command builds the library and checks it, in Docker, which is all it needs:
 ./reproduce.sh --quick
 ```
 
-On three cores of a 64-bit ARM processor, it takes about fifteen minutes, and a few more the first time, to build its image. It prints this:
+On three cores of a 64-bit ARM processor, it takes about sixteen minutes, and a few more the first time, to build its image. It prints this:
 
 ```text
 check                                                              result    count                      time
-Clang, optimised                                                   passed    81 tests                   34 s
-GCC, optimised                                                     passed    81 tests                   37 s
-address and undefined-behaviour sanitizers                         passed    79 tests                   47 s
-gcc-12, optimised                                                  passed    77 tests                   46 s
-secrets left on the stack or in a register, Clang, five levels     passed    10 tests                   59 s
-secrets left on the stack or in a register, GCC, five levels       passed    10 tests                   52 s
-the jobs of a signature on several threads, thread sanitizer       passed    5 tests                     7 s
-the engine of x86-64, run by QEMU                                  passed    41 tests             5 min 56 s
-the engine of x86-64 without SHA instructions, run by QEMU         passed    41 tests             3 min 07 s
-the installed library, from C and C++                              passed    2 programs                  8 s
-the installed shared library, from C and C++                       passed    2 programs                  8 s
-a signature of every kind and size, judged by the BIP's reference  passed    1,571 signatures           33 s
+Clang, optimised                                                   passed    82 tests                   35 s
+GCC, optimised                                                     passed    82 tests                   43 s
+address and undefined-behaviour sanitizers                         passed    80 tests                   49 s
+gcc-12, optimised                                                  passed    78 tests                   46 s
+secrets left on the stack or in a register, Clang, five levels     passed    10 tests             1 min 05 s
+secrets left on the stack or in a register, GCC, five levels       passed    10 tests             1 min 01 s
+the jobs of a signature on several threads, thread sanitizer       passed    5 tests                    10 s
+the engine of x86-64, run by QEMU                                  passed    42 tests             6 min 28 s
+the engine of x86-64 without SHA instructions, run by QEMU         passed    42 tests             3 min 31 s
+the installed library, from C and C++                              passed    2 programs                  9 s
+the installed shared library, from C and C++                       passed    2 programs                  9 s
+a signature of every kind and size, judged by the BIP's reference  passed    1,571 signatures           34 s
 drawn cases, valid and damaged, against the BIP's reference        passed    300 cases                   5 s
 the tests of this command itself                                   passed    25 tests                    1 s
 each fault to plant finds the text it changes                      passed    192 faults                  0 s
 
-15 checks in 14 min 40 s: all passed.
+15 checks in 16 min 06 s: all passed.
 ```
 
 The command fails if one line fails. The compilers are at fixed versions, and once the image is built, nothing more is downloaded. The full output of each line stays in `reproduce-results`, and what each one runs is in [reproduce/checks.py](reproduce/checks.py).
@@ -434,7 +434,7 @@ With `./reproduce.sh`, on 64-bit ARM and on x86-64 (emulated):
 
 The verification is proved by machine, in Rocq. On the portable engine, `shrincs_verify` answers `SHRINCS_OK` exactly when BIP 363 accepts, with state and without, whatever the key, the context, the message and the bytes of the signature, and it touches no memory but its own and what it was given. The proof goes through every function it calls, SHA-256 included. It reads the library compiled without the options that bring the instructions of a processor. Signing and the making of keys are tested, and the engines on instructions are tested against the proved one. The proofs are in [bitcoin2050-shrincs-proofs](https://github.com/bitcoin-2050/shrincs-proofs), with the command that replays them. They keep the SHA-256 of each file that they read, and the command takes the last commit of this library that has these files: what has changed since waits for the next replay.
 
-The tests pass on Linux and macOS on 64-bit ARM, on Linux on x86-64, on a real processor and emulated, and on Windows on x86-64, built by the compiler of Microsoft, which gets the engine in plain C only. The library was built with GCC 11 to 15 and with Clang 14, 17, 18, 19, 21 and 23. On 64-bit ARM, Clang 14 opens the SHA-2 instructions to a whole program only: CMake says so, and the library then has its engine in plain C. The engine on the SHA instructions of x86-64 was run by QEMU, as a processor that has them, and the one on AVX2 on a real processor and by QEMU. A processor with neither gets the plain C engine.
+The tests pass on Linux and macOS on 64-bit ARM, on Linux on x86-64, on a real processor and emulated, and on Windows on x86-64, built by clang-cl, and by the compiler of Microsoft, which gets the engine in plain C only. The library was built with GCC 11 to 15 and with Clang 14, 17, 18, 19, 21 and 23. On 64-bit ARM, Clang 14 opens the SHA-2 instructions to a whole program only: CMake says so, and the library then has its engine in plain C. The engine on the SHA instructions of x86-64 was run by QEMU, as a processor that has them, and the one on AVX2 on a real processor and by QEMU. A processor with neither gets the plain C engine.
 
 On an x86-64 processor without the SHA instructions, a Haswell of 2013 in a virtual machine, one thread, GCC 12, `-O2`:
 

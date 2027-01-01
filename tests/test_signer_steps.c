@@ -8,9 +8,12 @@
  *   S  a leaf signs
  *   N  the key signs without a state
  *
- * Usage: test_signer_steps <folder that is not there yet>
+ * Usage: test_shrincs_signer_steps <folder that is not there yet>
  */
+/* The BSDs hide flock from a program that asks for POSIX by name. */
+#if !defined(__FreeBSD__) && !defined(__NetBSD__) && !defined(__OpenBSD__)
 #define _POSIX_C_SOURCE 200809L
+#endif
 #define _DARWIN_C_SOURCE
 #define _CRT_RAND_S
 
@@ -217,7 +220,7 @@ int main(int argument_count, char **arguments) {
         TEST_CASE(test_derived_the_stateful_signer_stores_its_state_before_it_signs),
     };
     if (argument_count != 2 || !is_absent(arguments[1]) || !make_private_folder(arguments[1])) {
-        fprintf(stderr, "usage: test_signer_steps <folder that is not there yet>\n");
+        fprintf(stderr, "usage: test_shrincs_signer_steps <folder that is not there yet>\n");
         return EXIT_FAILURE;
     }
     test_folder = arguments[1];

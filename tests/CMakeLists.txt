@@ -88,6 +88,20 @@ endif()
 add_test(NAME shrincs.breaking_no_changed_signature_is_accepted COMMAND changed_signatures 97)
 add_test(NAME shrincs.inverse_a_verifier_that_forgets_bytes_is_noticed COMMAND changed_signatures control)
 
+# ---- Without its vectors, a program says so and stops, rather than test nothing.
+
+bitcoin2050_shrincs_add_program(test_shrincs_without_vectors changed_signatures.c)
+target_link_libraries(test_shrincs_without_vectors PRIVATE bitcoin2050::shrincs)
+target_compile_definitions(test_shrincs_without_vectors PRIVATE
+  SHRINCS_TEST_DATA_DIRECTORY="${CMAKE_CURRENT_BINARY_DIR}/a_folder_without_vectors"
+)
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+  target_compile_options(test_shrincs_without_vectors PRIVATE -Wno-unused-function)
+endif()
+add_test(NAME shrincs.breaking_a_program_without_its_vectors_stops COMMAND test_shrincs_without_vectors control)
+set_tests_properties(shrincs.breaking_a_program_without_its_vectors_stops PROPERTIES
+  PASS_REGULAR_EXPRESSION "no vector read from")
+
 # ---- What is left of a secret on the stack, with the library as it is and with one that does not wipe,
 # at each optimisation level; with the compiler of Microsoft, which warns of a second level on its command line, at
 # that of this build. Sanitizers move the variables off the stack.
@@ -200,8 +214,9 @@ add_test_of_this_machine(NAME shrincs.derived_the_reference_is_the_same_everywhe
 if(BITCOIN2050_SHRINCS_BUILD_EXAMPLES)
   add_test(NAME shrincs.passing_the_example_signs_and_verifies COMMAND shrincs_sign_and_verify)
   # A program of tests that works in a folder, which must not be there when it starts.
-  function(add_test_in_a_folder name program folder)
-    bitcoin2050_shrincs_add_program(${program} ${program}.c)
+  function(add_test_in_a_folder name folder)
+    set(program test_shrincs_${folder})
+    bitcoin2050_shrincs_add_program(${program} test_${folder}.c)
     if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
       target_compile_options(${program} PRIVATE -Wno-unused-function)
     endif()
@@ -215,9 +230,9 @@ if(BITCOIN2050_SHRINCS_BUILD_EXAMPLES)
     set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED ${folder}_folder)
   endfunction()
 
-  add_test_in_a_folder(shrincs.passing_the_files_of_the_examples_are_whole_or_not_there test_durable_files durable_files)
-  add_test_in_a_folder(shrincs.derived_the_examples_store_their_state_before_they_sign test_signer_steps signer_steps)
-  target_link_libraries(test_signer_steps PRIVATE bitcoin2050::shrincs)
+  add_test_in_a_folder(shrincs.passing_the_files_of_the_examples_are_whole_or_not_there durable_files)
+  add_test_in_a_folder(shrincs.derived_the_examples_store_their_state_before_they_sign signer_steps)
+  target_link_libraries(test_shrincs_signer_steps PRIVATE bitcoin2050::shrincs)
 
   # Those that make a link ask for a system that lets everyone make one.
   set(checks_of_the_signer passing_each_run_of_the_signer_takes_the_next_leaf
