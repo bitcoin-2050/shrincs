@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). A new version of BIP 363 that changes a key or a signature is a new major version here.
 
+## After 1.0.0
+
+The library does not change.
+
+- A program that changes signatures without the key, a million times, and has each result verified: `tests/changed_signatures.c`.
+
 ## 1.0.0
 
 First version. The post-quantum signatures of BIP 363, version 0.2.0 (SHRINCS/shrincs-bip@dfc4508), whole: keys, both kinds of signatures, and their verification.

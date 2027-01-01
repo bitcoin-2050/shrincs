@@ -372,27 +372,27 @@ One command builds the library and checks it, in Docker, which is all it needs:
 ./reproduce.sh --quick
 ```
 
-On two cores of a 64-bit ARM processor, it takes about twenty minutes, and a few more the first time, to build its image. It prints this:
+On three cores of a 64-bit ARM processor, it takes about fifteen minutes, and a few more the first time, to build its image. It prints this:
 
 ```text
 check                                                              result    count                      time
-Clang, optimised                                                   passed    79 tests                   46 s
-GCC, optimised                                                     passed    79 tests                   52 s
-address and undefined-behaviour sanitizers                         passed    77 tests                   57 s
-gcc-12, optimised                                                  passed    75 tests             1 min 17 s
-secrets left on the stack or in a register, Clang, five levels     passed    10 tests             1 min 10 s
-secrets left on the stack or in a register, GCC, five levels       passed    10 tests             1 min 06 s
-the jobs of a signature on several threads, thread sanitizer       passed    5 tests                    10 s
-the engine of x86-64, run by QEMU                                  passed    39 tests             6 min 42 s
-the engine of x86-64 without SHA instructions, run by QEMU         passed    39 tests             4 min 29 s
-the installed library, from C and C++                              passed    2 programs                 13 s
-the installed shared library, from C and C++                       passed    2 programs                 12 s
-a signature of every kind and size, judged by the BIP's reference  passed    1,571 signatures           34 s
+Clang, optimised                                                   passed    81 tests                   34 s
+GCC, optimised                                                     passed    81 tests                   37 s
+address and undefined-behaviour sanitizers                         passed    79 tests                   47 s
+gcc-12, optimised                                                  passed    77 tests                   46 s
+secrets left on the stack or in a register, Clang, five levels     passed    10 tests                   59 s
+secrets left on the stack or in a register, GCC, five levels       passed    10 tests                   52 s
+the jobs of a signature on several threads, thread sanitizer       passed    5 tests                     7 s
+the engine of x86-64, run by QEMU                                  passed    41 tests             5 min 56 s
+the engine of x86-64 without SHA instructions, run by QEMU         passed    41 tests             3 min 07 s
+the installed library, from C and C++                              passed    2 programs                  8 s
+the installed shared library, from C and C++                       passed    2 programs                  8 s
+a signature of every kind and size, judged by the BIP's reference  passed    1,571 signatures           33 s
 drawn cases, valid and damaged, against the BIP's reference        passed    300 cases                   5 s
 the tests of this command itself                                   passed    25 tests                    1 s
 each fault to plant finds the text it changes                      passed    192 faults                  0 s
 
-15 checks in 18 min 35 s: all passed.
+15 checks in 14 min 40 s: all passed.
 ```
 
 The command fails if one line fails. The compilers are at fixed versions, and once the image is built, nothing more is downloaded. The full output of each line stays in `reproduce-results`, and what each one runs is in [reproduce/checks.py](reproduce/checks.py).
@@ -426,6 +426,7 @@ With `./reproduce.sh`, on 64-bit ARM and on x86-64 (emulated):
 - the 124 signatures made by the reference of the BIP are accepted, and its 15 signed cases are reproduced byte for byte ([tests/data](tests/data/README.md));
 - 52 signatures made so that one check decides alone get the verdict of the reference, and 101 faults planted in the code one at a time, such as a root compared on 8 bytes, are all caught by the tests, and so are 29 faults in the ARM engine, 27 in the one on the SHA instructions of x86-64 and 32 in the one on AVX2: [tests/plant_faults.py](tests/plant_faults.py);
 - 20,000 cases, valid and damaged in fourteen ways, and 1,571 signatures of every kind and size, judged by this library and by the reference: no disagreement;
+- 1,160,041 signatures changed without the key, one bit, one counter, one leaf or one length at a time: none is accepted, by the proved engine nor by the fastest one of the processor ([tests/changed_signatures.c](tests/changed_signatures.c), one command, a minute or two);
 - the tests pass built by Clang and by GCC, optimised or not, with and without the engines on instructions, as a static and as a shared library, with glibc and with musl, and under the address, undefined-behaviour and memory sanitizers;
 - the timing trial on 64-bit ARM, 100,000 measurements of each function on both engines: no alarm for the digest of a secret message, the chains of a signature, the FORS leaves, the randomizer and the leaves of a new key, and the difference put there on purpose is seen;
 - three minutes of fuzzing each for the verifier and for the state record: 1.7 and 45 million inputs on 64-bit ARM, no report.

@@ -75,6 +75,19 @@ target_compile_definitions(test_same_path PRIVATE
 )
 add_test(NAME shrincs.neutral_a_verification_answers_as_its_earlier_form_did COMMAND test_same_path)
 
+# ---- A signature changed by someone without the key. Without an argument, the program tries every change.
+
+bitcoin2050_shrincs_add_program(changed_signatures changed_signatures.c)
+target_link_libraries(changed_signatures PRIVATE bitcoin2050::shrincs)
+target_compile_definitions(changed_signatures PRIVATE
+  SHRINCS_TEST_DATA_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/data"
+)
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+  target_compile_options(changed_signatures PRIVATE -Wno-unused-function)
+endif()
+add_test(NAME shrincs.breaking_no_changed_signature_is_accepted COMMAND changed_signatures 97)
+add_test(NAME shrincs.inverse_a_verifier_that_forgets_bytes_is_noticed COMMAND changed_signatures control)
+
 # ---- What is left of a secret on the stack, with the library as it is and with one that does not wipe,
 # at each optimisation level; with the compiler of Microsoft, which warns of a second level on its command line, at
 # that of this build. Sanitizers move the variables off the stack.
