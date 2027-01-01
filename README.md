@@ -1,5 +1,7 @@
 # bitcoin2050-shrincs
 
+[![tests](https://github.com/bitcoin-2050/shrincs/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/bitcoin-2050/shrincs/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/bitcoin-2050/shrincs/blob/main/LICENSE)
+
 ![bitcoin2050-shrincs signs an update with SHA-256 alone, in C, and a small device checks it: no known quantum algorithm breaks such a signature.](https://bitcoin2050.org/pictures/shrincs/cover.svg)
 
 Signatures made to resist quantum computers: their security rests on SHA-256 alone, and no known quantum algorithm breaks it. This is SHRINCS, the scheme of [BIP 363](https://github.com/SHRINCS/shrincs-bip/blob/dfc4508/SHRINCS.md), in C: it makes keys, signs and verifies. One header, one source file, no dependency, no memory allocation. On a Cortex-M4, a program that only verifies takes 27 KB of code and 14 KB of stack.
